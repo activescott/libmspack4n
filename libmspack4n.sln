@@ -1,7 +1,7 @@
 ﻿
 Microsoft Visual Studio Solution File, Format Version 12.00
-# Visual Studio 14
-VisualStudioVersion = 14.0.24720.0
+# Visual Studio Version 17
+VisualStudioVersion = 17.9.34728.123
 MinimumVisualStudioVersion = 10.0.40219.1
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "libmspack4n", "libmspack4n\libmspack4n.csproj", "{3903631A-A516-4A7C-B614-EF7DF4251E5F}"
 EndProject
@@ -14,6 +14,7 @@ Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "Solution Items", "Solution 
 		.build\IncludeNativeLib.targets = .build\IncludeNativeLib.targets
 		.build\libmspack4n.msbuild = .build\libmspack4n.msbuild
 		.build\libmspack4n.nuspec = .build\libmspack4n.nuspec
+		test.bat = test.bat
 	EndProjectSection
 EndProject
 Global
@@ -33,5 +34,8 @@ Global
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE
+	EndGlobalSection
+	GlobalSection(ExtensibilityGlobals) = postSolution
+		SolutionGuid = {339A863E-0F0D-4F02-9AED-8E817DDBBD6F}
 	EndGlobalSection
 EndGlobal

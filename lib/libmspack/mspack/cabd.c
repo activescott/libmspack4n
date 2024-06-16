@@ -77,6 +77,8 @@ static int cabd_read_headers(
   struct mscabd_cabinet_p *cab, off_t offset, int salvage, int quiet);
 static char *cabd_read_string(
   struct mspack_system *sys, struct mspack_file *fh, int *error);
+static char* cabd_read_string_ex(
+    struct mspack_system* sys, struct mspack_file* fh, int allow_empty_str, int* error);
 
 static struct mscabd_cabinet *cabd_search(
   struct mscab_decompressor *base, const char *filename);
@@ -396,7 +398,8 @@ static int cabd_read_headers(struct mspack_system *sys,
   if (cab->base.flags & cfheadPREV_CABINET) {
     cab->base.prevname = cabd_read_string(sys, fh, &err);
     if (err) return err;
-    cab->base.previnfo = cabd_read_string(sys, fh, &err);
+    // in at least one CAB the nextname was set but nextinfo was empty; so we allow an empty nextinfo here
+    cab->base.previnfo = cabd_read_string_ex(sys, fh, 1, &err);
     if (err) return err;
   }
 
@@ -404,7 +407,8 @@ static int cabd_read_headers(struct mspack_system *sys,
   if (cab->base.flags & cfheadNEXT_CABINET) {
     cab->base.nextname = cabd_read_string(sys, fh, &err);
     if (err) return err;
-    cab->base.nextinfo = cabd_read_string(sys, fh, &err);
+    // in at least one CAB the nextname was set but nextinfo was empty; so we allow an empty nextinfo here
+    cab->base.nextinfo = cabd_read_string_ex(sys, fh, 1, &err);
     if (err) return err;
   }
 
@@ -534,8 +538,14 @@ static int cabd_read_headers(struct mspack_system *sys,
   return MSPACK_ERR_OK;
 }
 
-static char *cabd_read_string(struct mspack_system *sys,
-                              struct mspack_file *fh, int *error)
+static char* cabd_read_string(struct mspack_system* sys,
+    struct mspack_file* fh, int* error)
+{
+    return cabd_read_string_ex(sys, fh, 0, error);
+}
+
+static char *cabd_read_string_ex(struct mspack_system *sys,
+                              struct mspack_file *fh, int allow_empty_string, int *error)
 {
   off_t base = sys->tell(fh);
   char buf[256], *str;
@@ -550,7 +560,7 @@ static char *cabd_read_string(struct mspack_system *sys,
   /* search for a null terminator in the buffer */
   for (i = 0, ok = 0; i < len; i++) if (!buf[i]) { ok = 1; break; }
   /* reject empty strings */
-  if (i == 0) ok = 0;
+  if (i == 0 && !allow_empty_string) ok = 0;
 
   if (!ok) {
     *error = MSPACK_ERR_DATAFORMAT;

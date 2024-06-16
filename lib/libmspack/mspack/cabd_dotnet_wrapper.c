@@ -28,6 +28,7 @@
 
 
 void trace(struct mscab_decompressor *self, const char *format, ...) {
+	#ifdef DEBUG
 	struct mscab_decompressor_p* selfp;
 	struct mspack_system *sys;
 	va_list ap;
@@ -39,6 +40,7 @@ void trace(struct mscab_decompressor *self, const char *format, ...) {
 	vsprintf(buffer, format, ap);
 	va_end(ap);
 	sys->message(NULL, buffer);
+	#endif
 }
 //prototype
 void trace_struct_info(struct mscab_decompressor *self);
@@ -48,8 +50,21 @@ struct mscabd_cabinet* mspack_invoke_mscab_decompressor_open(struct mscab_decomp
 	struct mscabd_cabinet *cab;
 	//trace_struct_info(self);
 	cab = self->open(self, filename);
+	if (!cab) {
+		#ifdef DEBUG
+		printf("failed to open cab");
+		#endif
+		return cab;
+	}
 	fol = (struct mscabd_folder_p *) cab->files->folder;
-	//trace(self, "mspack_invoke_mscab_decompressor_open: fol->data.cab->base.filename: '%s'", fol->data.cab->base.filename);
+	if (!fol) {
+		#ifdef DEBUG
+		printf("cab files folder is not valid");
+		#endif
+	}
+
+	if (fol)
+		trace(self, "mspack_invoke_mscab_decompressor_open: fol->data.cab->base.filename: '%s'", fol->data.cab->base.filename);
 	return cab;
  }
  

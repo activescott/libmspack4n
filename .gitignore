@@ -20,9 +20,13 @@ lib/libmspack/mspack/bin/*.*
 *.obj
 *.suo
 *.csproj.user
+*.vcxproj.user
 /src/.deploy
 libmspack4n/bin/
 libmspack4n/obj/
 libmspack4ntest/bin/
 libmspack4ntest/obj/
 /.deploy
+.vs/
+/.temp/
+/libmspack4n/.vs/

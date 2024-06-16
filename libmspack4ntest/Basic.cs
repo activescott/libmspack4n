@@ -12,16 +12,25 @@ namespace LibMSPackNTest
         [Fact]
         public void ExplodeAllTestCabs()
         {
-            IEnumerable<string> files = Directory.GetFiles(AppPath, "*.cab");
-            foreach (var f in files)
-                ExplodeCab(f);
+			var root = TestFilesPath;
+            string[] files = Directory.GetFiles(root, "*.cab");
+			Console.WriteLine("Found {0} test files...", files.Length);
+			if (files.Length == 0)
+			{
+				throw new Exception(string.Format("Expected at least one test file but only found {0}.", files.Length));
+			}
+			foreach (var f in files)
+			{
+				Console.WriteLine(String.Format("exploding file {0}", f));
+				ExplodeCab(f);
+			}
         }
 
         [Fact(Skip= "This has never worked. Not sure why.")]
         public void CabinetSet()
         {
 			//NO WORKY!
-			var root = Path.Combine(AppPath, "cabinetset");
+			var root = Path.Combine(TestFilesPath, "cabinetset");
 			var cabFilename1  = Path.Combine(root, "Disk1.CAB");
 			var cabFilename2 = Path.Combine(root, "Disk2.CAB");
 			
@@ -31,15 +40,30 @@ namespace LibMSPackNTest
 				cab1.Append(cab2);
 				ExplodeCab(cab1, OutDir(cabFilename1));
 			}
-			Console.ReadLine();
 		}
 
-		private static void ExplodeCab(string cabinetFilename)
+		[Fact]
+		public void LessMsiIssue194()
+		{
+            var root = Path.Combine(TestFilesPath, "lessmsi-issue-194-sibelius");
+            var cabFilename1 = Path.Combine(root, "Data1.cab");
+            var cabFilename2 = Path.Combine(root, "Data11.cab");
+
+            using (var cab1 = new MSCabinet(cabFilename1))
+            using (var cab2 = new MSCabinet(cabFilename2))
+            {
+                cab1.Append(cab2);
+                ExplodeCab(cab1, OutDir(cabFilename1));
+            }
+
+        }
+
+        private static void ExplodeCab(string cabinetFilename)
 		{
 			Console.WriteLine("Files in " + cabinetFilename + ":");
 			try
 			{
-				using (var cab = new LibMSPackN.MSCabinet(cabinetFilename))
+				using (var cab = new MSCabinet(cabinetFilename))
 				{
 					var outDir = OutDir(cabinetFilename);
 					ExplodeCab(cab, outDir);
@@ -48,6 +72,7 @@ namespace LibMSPackNTest
 			catch (Exception e)
 			{
 				Console.WriteLine("ERROR! " + e.Message);
+				throw new Exception("Error exploding cab", e);
 			}
 			Console.WriteLine("");
 			Console.WriteLine("");
@@ -71,14 +96,21 @@ namespace LibMSPackNTest
 			}
 		}
 
+		protected static string TestFilesPath
+		{
+			get
+			{
+				return Path.Combine(AppPath, "test_files");
+			}
+		}
 		protected static string AppPath
 		{
 			get
 			{
-				string path = Assembly.GetExecutingAssembly().Location;
-				path = Path.GetDirectoryName(path);
-				return path;
-			}
+                var codeBase = new Uri(typeof(Basic).Assembly.CodeBase);
+				var local = codeBase.LocalPath;
+                return Path.GetDirectoryName(local);
+            }
 		}
 	}
 }

@@ -8,13 +8,9 @@
 	-->
 
 	<PropertyGroup>
-		<MSBuildCommunityTasksPath>$(MSBuildProjectDirectory)</MSBuildCommunityTasksPath>
-	</PropertyGroup>
-	<Import Project="$(MSBuildCommunityTasksPath)\MSBuild.Community.Tasks.Targets" />
-
-	<PropertyGroup>
 		<RootDir>..\</RootDir>
 		<BuildDir>$(MSBuildProjectDirectory)</BuildDir>
+		<TheTempDir>$(RootDir)\.temp</TheTempDir>
 		<TheDeployDir>$(RootDir)\.deploy</TheDeployDir>
 		<AssemblyCopyright>Copyright Scott Willeke ©2013-2016</AssemblyCopyright>
 		<Description>A .NET version of the libmspack libmspack library that enables programatically reading and extracting the content of Microsoft cab files.</Description>
@@ -33,7 +29,7 @@
 
 	<ItemGroup>
 		<DeployFiles Include="$(MSPackOutDir)\mspack.dll"></DeployFiles>
-		<DeployFiles Include="$(RootDir)\packages\LessIO.0.6.16\lib\net40\LessIO.dll"></DeployFiles>
+		<DeployFiles Include="$(RootDir)\packages\LessIO.1.0.34\lib\net40\LessIO.dll"></DeployFiles>
 		<DeployFiles Include="$(RootDir)\libmspack4n\bin\Release\libmspackn.dll"></DeployFiles>
 		<DeployFiles Include="$(RootDir)\libmspack4n\bin\Release\libmspackn.pdb"></DeployFiles>
 		<!-- Enables running tests in deploy dir: -->
@@ -44,6 +40,17 @@
 		<DeployFiles Include="$(RootDir)\libmspack4ntest\bin\Release\xunit.core.dll" />
 		<DeployFiles Include="$(RootDir)\libmspack4ntest\bin\Release\xunit.assert.dll" />
 	</ItemGroup>
+
+	<ItemGroup>
+		<ZipIncludedFiles Include="$(MSPackOutDir)\mspack.dll"></ZipIncludedFiles>
+		<ZipIncludedFiles Include="$(RootDir)\packages\LessIO.1.0.34\lib\net40\LessIO.dll"></ZipIncludedFiles>
+		<ZipIncludedFiles Include="$(RootDir)\libmspack4n\bin\Release\libmspackn.dll"></ZipIncludedFiles>
+		<ZipIncludedFiles Include="$(RootDir)\libmspack4n\bin\Release\libmspackn.pdb"></ZipIncludedFiles>
+	</ItemGroup>
+
+	<ItemGroup>  
+        <TestFiles Include="$(RootDir)\libmspack4ntest\test_files\**\*.*"/>
+    </ItemGroup>    
 
 	<Target Name="Init">
 		<ConvertToAbsolutePath Paths="$(RootDir)">
@@ -89,27 +96,29 @@
 
 	<Target Name="SetProjectVersion">
 		
+		<!-- This all from https://artemigos.github.io/coding/2017/07/10/assembly-versioning-with-msbuild.html - Thanks! -->
 		<ItemGroup>
-			<AssemblyInfoFiles Include="$(RootDir)\libmspack4n\Properties\AssemblyInfo.cs" />
+			<Attr Include="AssemblyVersion">
+				<_Parameter1>$(TheVersion)</_Parameter1>
+			</Attr>
+			<Attr Include="AssemblyFileVersion">
+				<_Parameter1>$(TheVersion)</_Parameter1>
+			</Attr>
+			<Attr Include="AssemblyCopyright">
+				<_Parameter1>$(AssemblyCopyright)</_Parameter1>
+			</Attr>
 		</ItemGroup>
-
-		<AssemblyInfo 
-			OutputFile="@(AssemblyInfoFiles)" 
-			CodeLanguage="C#"
-			AssemblyTitle="$(TheProjName)"
-			AssemblyDescription="$(Description)"
-			AssemblyConfiguration=""
-			AssemblyCompany="Scott Willeke"
-			AssemblyVersion="$(TheVersion)"
-			AssemblyFileVersion="$(TheVersion)"
-			AssemblyCopyright="$(AssemblyCopyright)"  
-		>
-		</AssemblyInfo>
-
+		<WriteCodeFragment
+			AssemblyAttributes="@(Attr)"
+			Language="C#"
+			OutputFile="$(RootDir)\libmspack4n\Properties\AssemblyInfo.cs"
+		/>
+		
 	</Target>
 
 	<Target Name="Clean" DependsOnTargets="Init">
 		<RemoveDir Directories="$(TheDeployDir)" />
+		<RemoveDir Directories="$(TheTempDir)" />
 	</Target>
 
 	<Target Name="EnsureDependencies" DependsOnTargets="Init">
@@ -162,31 +171,56 @@
 		cl /O2 -I.. -I. /DHAVE_CONFIG_H /c *.c
 		-->
 		<MakeDir Directories="$(MSPackOutDir)" />
-		<Exec Command="cl.exe /O2 -I$(MSPackSrcDir) /DHAVE_CONFIG_H /c $(MSPackSrcDir)\*.c" 
-					WorkingDirectory="$(MSPackOutDir)" />
+		<Exec Command="cl.exe /arch:SSE2 /O2 -I$(MSPackSrcDir) /DHAVE_CONFIG_H /c $(MSPackSrcDir)\*.c" 
+			WorkingDirectory="$(MSPackOutDir)" 
+		/>
 		<!--
 		link *.obj /DLL /DEF:mspack.def /IMPLIB:mspack.lib /OUT:mspack.dll
 		-->
-		<Exec Command="link.exe $(MSPackOutDir)\*.obj /DLL /DEF:$(MSPackSrcDir)\mspack.def /IMPLIB:$(MSPackOutDir)\mspack.lib /OUT:$(MSPackOutDir)\mspack.dll" 
+		<Exec Command="link.exe $(MSPackOutDir)\*.obj /DLL /MACHINE:X86 /DEF:$(MSPackSrcDir)\mspack.def /IMPLIB:$(MSPackOutDir)\mspack.lib /OUT:$(MSPackOutDir)\mspack.dll" 
 					WorkingDirectory="$(MSPackOutDir)" />
-</Target>
+	</Target>
 
 	<Target Name="Deploy" DependsOnTargets="Build;Clean">
+
 		<MakeDir Directories="$(TheDeployDir)" />
 
 		<Copy
 			SourceFiles="%(DeployFiles.FullPath)"
 			DestinationFolder="$(TheDeployDir)"
 		/>
+
+		<!-- 
+		copy test files:
+		Note: This is a recursive copy syntax based on https://learn.microsoft.com/en-us/previous-versions/visualstudio/visual-studio-2015/msbuild/copy-task?view=vs-2015#example-1
+		-->
+        <Copy  
+            SourceFiles="@(TestFiles)"  
+            DestinationFiles="@(TestFiles->'$(TheDeployDir)\test_files\%(RecursiveDir)%(Filename)%(Extension)')"  
+        />
+
 	</Target>
 
 	<Target Name="Zip" DependsOnTargets="Deploy">
-		<!-- see https://github.com/loresoft/msbuildtasks/blob/master/Source/MSBuild.Community.Tasks/Zip.cs -->
-		<Zip
-			Files="@(DeployFiles)"
-			Flatten="True"
-			ZipFileName="$(TheDeployDir)\$(TheZipFileName)"
+		
+		<!-- ZipDirectory built-in task: https://learn.microsoft.com/en-us/visualstudio/msbuild/zipdirectory-task?view=vs-2022 -->
+		<MakeDir Directories="$(TheTempDir)" />
+		<!-- the deploy dir has test files in it too (maybe), so we move deploy files to a staging directory -->
+		<MakeDir Directories="$(TheTempDir)\zipstaging" />
+		<Copy
+			SourceFiles="%(ZipIncludedFiles.FullPath)"
+			DestinationFolder="$(TheTempDir)\zipstaging"
 		/>
+		<ZipDirectory
+			SourceDirectory="$(TheTempDir)\zipstaging"
+			DestinationFile="$(TheTempDir)\$(TheZipFileName)"
+		/>
+		<!-- Now copy the temp zip file into the deploy directory -->
+		<Copy
+		  SourceFiles="$(TheTempDir)\$(TheZipFileName)"
+		  DestinationFolder="$(TheDeployDir)"
+		/>
+		
 	</Target>
 
 	<Target Name="NugetPackage" DependsOnTargets="Deploy">
@@ -219,7 +253,7 @@
 		/>
 		
 		<Exec
-			Command="nuget pack &quot;$(PackageDir)\$(TheProjName).nuspec&quot; -NoDefaultExcludes -Verbosity Normal" 
+			Command="$(NugetPath) pack &quot;$(PackageDir)\$(TheProjName).nuspec&quot; -NoDefaultExcludes -Verbosity Normal" 
 			WorkingDirectory="$(PackageDir)"
 			ContinueOnError="true"
 		>
