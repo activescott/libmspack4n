@@ -94,7 +94,8 @@ namespace LibMSPackNTest
 		{
 			get
 			{
-				string path = Assembly.GetExecutingAssembly().Location;
+				// CodeBase, not Location: xunit shadow-copies the dll, and the cabinets are not copied with it.
+				string path = new Uri(Assembly.GetExecutingAssembly().CodeBase).LocalPath;
 				path = Path.GetDirectoryName(path);
 				return path;
 			}
