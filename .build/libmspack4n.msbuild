@@ -178,6 +178,15 @@
 			SourceFiles="%(DeployFiles.FullPath)"
 			DestinationFolder="$(TheDeployDir)"
 		/>
+
+		<!-- The tests read their cabinet sets relative to the deployed dll. -->
+		<ItemGroup>
+			<DeployTestFiles Include="$(RootDir)\libmspack4ntest\test_files\cabinetset-emptyinfo\*.cab" />
+		</ItemGroup>
+		<Copy
+			SourceFiles="@(DeployTestFiles)"
+			DestinationFolder="$(TheDeployDir)\cabinetset-emptyinfo"
+		/>
 	</Target>
 
 	<Target Name="Zip" DependsOnTargets="Deploy">
