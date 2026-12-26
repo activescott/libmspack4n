@@ -32,7 +32,7 @@ deploy:
     release: v$(APPVEYOR_BUILD_VERSION)
     description: 'Appveyor deployed v$(APPVEYOR_BUILD_VERSION)'
     auth_token:
-      secure: Ocl+kToBlL/IWT9+682+RyT3guxvjf/ZROODM+yt9BIAQaRu3xuKTATThJe9+Vuw # from https://github.com/settings/tokens; encrypted at https://ci.appveyor.com/tools/encrypt
+      secure: MJhg1HrP+chjNOM6GAdrQ2ZFAr8NvqMmHN6WHRrWV3UpuxQdRDmR4RY+eKs5/wfN2wrfyeazXPHf0fdui+gnkwMBT0fkm2W+wAZdmvQx7QchQ2Wlu9NWvMDoC9JzfP8p # from https://github.com/settings/tokens; encrypted at https://ci.appveyor.com/tools/encrypt
     artifact: /(.*\.nupkg)|(.*\.zip)/ # upload NuGet & zip files to release assets
     draft: false
     prerelease: false
@@ -43,7 +43,7 @@ deploy:
   
   - provider: NuGet # See https://www.appveyor.com/docs/deployment/nuget/
     api_key:
-      secure: 9elIHDxuSEIvn/us9M5SmtAatYvwZO++m8dYABofIt+/2xcLpuz1Qv9DkypOzpeU # from https://www.nuget.org/account/apikeys; encrypted at https://ci.appveyor.com/tools/encrypt
+      secure: eW5xVqugj8oCryNvfkjP3cs+h0+lz3uG5SINBB/36qWuBUarVoz1l1kUs7ilQ9JU # from https://www.nuget.org/account/apikeys; encrypted at https://ci.appveyor.com/tools/encrypt
     artifact: /.*\.nupkg/
     on:
       branch: master                  # only deploy on master
