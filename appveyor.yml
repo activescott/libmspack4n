@@ -43,7 +43,7 @@ deploy:
   
   - provider: NuGet # See https://www.appveyor.com/docs/deployment/nuget/
     api_key:
-      secure: eW5xVqugj8oCryNvfkjP3cs+h0+lz3uG5SINBB/36qWuBUarVoz1l1kUs7ilQ9JU # from https://www.nuget.org/account/apikeys; encrypted at https://ci.appveyor.com/tools/encrypt
+      secure: 20Z7sJt32O5IyUDuMPpsc3E43kniGxUKc+jzMfXSka2IIlBzhKZPpHgB4hfNeamc # from https://www.nuget.org/account/apikeys; encrypted at https://ci.appveyor.com/tools/encrypt
     artifact: /.*\.nupkg/
     on:
       branch: master                  # only deploy on master
