@@ -34,6 +34,25 @@ namespace LibMSPackNTest
 			Console.ReadLine();
 		}
 
+		[Fact]
+		public void CabinetSetWithEmptyDiskNames()
+		{
+			// Like Data1.cab and Data11.cab in the MSI from activescott/lessmsi#194, the header's szDiskNext and szDiskPrev strings are empty. b.txt spans both cabinets.
+			var root = Path.Combine(AppPath, "cabinetset-emptyinfo");
+			var outDir = OutDir("emptyinfo1.cab");
+			var cab2 = new MSCabinet(Path.Combine(root, "emptyinfo2.cab"));
+			using (var cab1 = new MSCabinet(Path.Combine(root, "emptyinfo1.cab")))
+			{
+				cab1.Append(cab2);
+				// Closing cab1 frees the whole set, so cab2 must not close itself too.
+				GC.SuppressFinalize(cab2);
+				ExplodeCab(cab1, outDir);
+			}
+			Assert.Equal("first file\r\n", File.ReadAllText(Path.Combine(outDir, "a.txt")));
+			Assert.Equal("second file, split across both cabinets\r\n", File.ReadAllText(Path.Combine(outDir, "b.txt")));
+			Assert.Equal("third file\r\n", File.ReadAllText(Path.Combine(outDir, "c.txt")));
+		}
+
 		private static void ExplodeCab(string cabinetFilename)
 		{
 			Console.WriteLine("Files in " + cabinetFilename + ":");
@@ -75,7 +94,8 @@ namespace LibMSPackNTest
 		{
 			get
 			{
-				string path = Assembly.GetExecutingAssembly().Location;
+				// CodeBase, not Location: xunit shadow-copies the dll, and the cabinets are not copied with it.
+				string path = new Uri(Assembly.GetExecutingAssembly().CodeBase).LocalPath;
 				path = Path.GetDirectoryName(path);
 				return path;
 			}

@@ -81,6 +81,8 @@
   <ItemGroup>
     <Content Include="test_files\cabinetset\Disk1.CAB" />
     <Content Include="test_files\cabinetset\Disk2.CAB" />
+    <Content Include="test_files\cabinetset-emptyinfo\emptyinfo1.cab" />
+    <Content Include="test_files\cabinetset-emptyinfo\emptyinfo2.cab" />
     <Content Include="test_files\normal_2files_1folder.cab" />
   </ItemGroup>
   <ItemGroup>
